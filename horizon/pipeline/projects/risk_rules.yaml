@@ -1,0 +1,26 @@
+# T5.8 risk flag thresholds. Changing any value is a new rules_version: never
+# edit a published one.
+rules_version: risk-v1
+
+overdue_tasks:
+  warning_min_overdue: 1        # at least this many overdue tasks -> warning
+  critical_min_overdue: 3       # at least this many overdue tasks -> critical
+  critical_overdue_share: 0.25  # or more than this share of past-due tasks overdue -> critical
+
+no_sow:
+  grace_days: 21                # no SOW this many days after window_start -> warning
+
+no_recent_merges:
+  window_days: 14               # no merged PR in this many days -> warning
+  grace_days: 14                # only from this many days after window_start
+
+review_bottleneck:
+  max_median_first_review_hours: 72  # above this...
+  consecutive_weeks: 2               # ...in this many complete weeks in a row -> warning
+
+single_owner:
+  bus_factor: 1                 # bus_factor_50 equal to this...
+  min_team_size_engineering: 3  # ...with at least this many engineers -> warning
+
+unresolved_identities:
+  max_unresolved_share: 0.20    # above this -> info
