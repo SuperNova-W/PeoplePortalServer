@@ -46,6 +46,9 @@ ASSET_KEYS = {
     AssetKey("persist_project_review_metrics"),
     AssetKey("project_ownership_metrics"),
     AssetKey("persist_project_ownership_metrics"),
+    AssetKey("project_risk_flags"),
+    AssetKey("project_health"),
+    AssetKey("publish_projects"),
 }
 
 
@@ -119,6 +122,9 @@ def test_each_layer_is_its_own_group():
         "persist_project_review_metrics": "07_database",
         "project_ownership_metrics": "08_project_metrics",
         "persist_project_ownership_metrics": "07_database",
+        "project_risk_flags": "09_project_health",
+        "project_health": "09_project_health",
+        "publish_projects": "07_database",
     }
 
 
@@ -133,6 +139,8 @@ def test_every_check_is_registered_against_its_asset():
         (AssetKey("authentik_users"), "roster_is_non_empty"),
         (AssetKey("identity_clusters"), "git_identity_mappings_need_review"),
         (AssetKey("member_pr_review_counts"), "pr_reviewers_resolve_or_need_review"),
+        (AssetKey("project_health"), "project_health_is_sound"),
+        (AssetKey("publish_projects"), "projects_publication_is_sound"),
     }
 
 
@@ -161,6 +169,9 @@ def test_persistence_assets_depend_on_schema_setup_and_computed_rows():
     assert AssetKey("project_review_metrics") in deps_of("persist_project_review_metrics")
     assert AssetKey("feature_store_schema") in deps_of("persist_project_ownership_metrics")
     assert AssetKey("project_ownership_metrics") in deps_of("persist_project_ownership_metrics")
+    assert AssetKey("project_risk_flags") in deps_of("project_health")
+    assert AssetKey("project_health") in deps_of("publish_projects")
+    assert AssetKey("feature_store_schema") in deps_of("publish_projects")
     for persistence_asset, data_asset in persistence_assets.items():
         assert AssetKey("feature_store_schema") in deps_of(persistence_asset)
         assert AssetKey(data_asset) in deps_of(persistence_asset)

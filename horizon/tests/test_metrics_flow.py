@@ -62,6 +62,8 @@ def test_spec_worked_example():
     assert week["median_open_pr_age_days"].value == pytest.approx(4.58, abs=0.01)
     assert week["median_time_to_first_review_hours"].value == pytest.approx(57.99, abs=0.01)
     assert week["median_time_to_merge_hours"].value == pytest.approx(12.5)
+    # #30 and #32 were opened and merged that week but count once.
+    assert week["prs_touched"].value == 3
 
 
 def test_spec_example_first_review_evidence_counts():
@@ -204,10 +206,10 @@ def test_missing_reasons_when_nothing_happened():
     assert week["median_time_to_merge_hours"].value is None
 
 
-def test_every_week_has_all_six_metrics():
+def test_every_week_has_all_seven_metrics():
     rows = project_flow_metrics(THREE_WEEK_PRS, WINDOW_START, THREE_WEEK_AS_OF)
 
-    assert len(rows) == 3 * 6
+    assert len(rows) == 3 * 7
     assert {row.metric_key for row in rows} == {
         "prs_opened",
         "prs_merged",
@@ -215,4 +217,17 @@ def test_every_week_has_all_six_metrics():
         "median_open_pr_age_days",
         "median_time_to_first_review_hours",
         "median_time_to_merge_hours",
+        "prs_touched",
     }
+
+
+def test_prs_touched_counts_a_pr_merged_in_a_later_week_and_is_a_real_zero():
+    old_pr = PullRequest(
+        number=1, author_login="a", created_at=ny(2026, 10, 27, 9), merged_at=ny(2026, 11, 3, 9),
+        closed_at=ny(2026, 11, 3, 9),
+    )
+    rows = project_flow_metrics([old_pr], date(2026, 10, 19), SPEC_AS_OF)
+
+    assert by_key(rows, date(2026, 10, 19))["prs_touched"].value == 0
+    assert by_key(rows, date(2026, 10, 26))["prs_touched"].value == 1
+    assert by_key(rows, date(2026, 11, 2))["prs_touched"].value == 1

@@ -374,3 +374,104 @@ CREATE TABLE IF NOT EXISTS horizon_projects.project_metrics (
     evidence JSONB NOT NULL DEFAULT '{}',
     PRIMARY KEY (run_id, project_pk, week_start, metric_key)
 );
+
+-- T5.3 owns horizon_projects.project_runs. It is repeated here, exactly as the
+-- T5.3 spec defines it, because T5.8 records the run's status in it and T5.3
+-- is not on master yet. CREATE ... IF NOT EXISTS leaves a deployed table alone.
+CREATE TABLE IF NOT EXISTS horizon_projects.project_runs (
+    run_id TEXT PRIMARY KEY,
+    season_type TEXT NOT NULL,
+    season_year INT NOT NULL,
+    as_of TIMESTAMPTZ NOT NULL,
+    source_runs JSONB NOT NULL DEFAULT '{}',
+    status TEXT NOT NULL CHECK (status IN ('running', 'computed', 'published', 'failed')),
+    failure_reason TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    published_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS project_runs_season
+    ON horizon_projects.project_runs (season_type, season_year, as_of DESC);
+
+-- T5.8: risk flags (thresholds in pipeline/projects/risk_rules.yaml, risk-v1).
+CREATE TABLE IF NOT EXISTS horizon_projects.project_risk_flags (
+    run_id TEXT REFERENCES horizon_projects.project_runs,
+    project_pk TEXT NOT NULL,
+    flag_key TEXT NOT NULL,
+    severity TEXT NOT NULL CHECK (severity IN ('info', 'warning', 'critical')),
+    message TEXT NOT NULL,
+    evidence JSONB NOT NULL,
+    PRIMARY KEY (run_id, project_pk, flag_key)
+);
+
+-- T5.8: project health with rubric project-health-v1 (pipeline/health_rubric.py).
+CREATE TABLE IF NOT EXISTS horizon_projects.project_health (
+    run_id TEXT REFERENCES horizon_projects.project_runs,
+    project_pk TEXT NOT NULL,
+    rubric_version TEXT NOT NULL,
+    reporting_week DATE NOT NULL,
+    health_score DOUBLE PRECISION,
+    health_status TEXT NOT NULL
+        CHECK (health_status IN ('on_track', 'at_risk', 'off_track', 'insufficient_data')),
+    coverage DOUBLE PRECISION NOT NULL CHECK (coverage BETWEEN 0 AND 1),
+    dimensions JSONB NOT NULL,
+    PRIMARY KEY (run_id, project_pk)
+);
+
+-- The website reads only horizon_api. publications is shared with Track 4
+-- (T4.5); this is the same definition as in the T4.5 branch.
+CREATE SCHEMA IF NOT EXISTS horizon_api;
+
+CREATE TABLE IF NOT EXISTS horizon_api.publications (
+    domain TEXT NOT NULL CHECK (domain IN ('ranking', 'ranking_final', 'projects')),
+    season_type TEXT NOT NULL,
+    season_year INT NOT NULL,
+    run_id TEXT NOT NULL,
+    as_of TIMESTAMPTZ NOT NULL,
+    published_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    previous_run_id TEXT,
+    PRIMARY KEY (domain, season_type, season_year)
+);
+
+-- T5.8 project read models, written only by publish_projects in the same
+-- transaction that moves the projects publication.
+CREATE TABLE IF NOT EXISTS horizon_api.project_summaries (
+    run_id TEXT NOT NULL,
+    season_type TEXT NOT NULL,
+    season_year INT NOT NULL,
+    as_of TIMESTAMPTZ NOT NULL,
+    project_pk TEXT NOT NULL,
+    friendly_name TEXT NOT NULL,
+    window_start DATE NOT NULL,
+    window_end DATE NOT NULL,
+    has_sow BOOLEAN NOT NULL,
+    tasks_total INT NOT NULL,
+    tasks_due INT NOT NULL,
+    tasks_done INT NOT NULL,
+    tasks_partial INT NOT NULL,
+    tasks_overdue INT NOT NULL,
+    percent_complete DOUBLE PRECISION NOT NULL,
+    risk_counts JSONB NOT NULL,
+    member_pks TEXT[] NOT NULL,
+    leadership_pks TEXT[] NOT NULL,
+    health_score DOUBLE PRECISION,
+    health_status TEXT NOT NULL,
+    health_coverage DOUBLE PRECISION NOT NULL,
+    rubric_version TEXT NOT NULL,
+    PRIMARY KEY (run_id, project_pk)
+);
+CREATE INDEX IF NOT EXISTS project_summaries_members
+    ON horizon_api.project_summaries USING GIN (member_pks);
+
+CREATE TABLE IF NOT EXISTS horizon_api.project_detail (
+    run_id TEXT NOT NULL,
+    project_pk TEXT NOT NULL,
+    document JSONB NOT NULL,
+    PRIMARY KEY (run_id, project_pk)
+);
+
+CREATE TABLE IF NOT EXISTS horizon_api.project_sow_timeline (
+    run_id TEXT NOT NULL,
+    project_pk TEXT NOT NULL,
+    document JSONB NOT NULL,
+    PRIMARY KEY (run_id, project_pk)
+);

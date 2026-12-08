@@ -52,6 +52,13 @@ from .projects import (
     project_ownership_metrics,
     project_review_metrics,
 )
+from .project_health import (
+    project_health,
+    project_health_is_sound,
+    project_risk_flags,
+    projects_publication_is_sound,
+    publish_projects,
+)
 from .source import RepositoryConfig, authentik_users, gitea_repository
 
 __all__ = [
@@ -91,4 +98,9 @@ __all__ = [
     "project_review_metrics",
     "persist_project_ownership_metrics",
     "project_ownership_metrics",
+    "project_risk_flags",
+    "project_health",
+    "publish_projects",
+    "project_health_is_sound",
+    "projects_publication_is_sound",
 ]

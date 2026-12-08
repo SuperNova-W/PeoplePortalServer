@@ -23,6 +23,8 @@ test = [
 
 pipeline = [
   "psycopg[binary]>=3.2,<4.0",
+  # T5.8 reads its risk thresholds from pipeline/projects/risk_rules.yaml.
+  "pyyaml>=6.0,<7.0",
 ]
 
 # Dagster is kept in its own extra so an image that only needs the library code

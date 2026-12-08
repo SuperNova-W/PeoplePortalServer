@@ -36,8 +36,13 @@ from .assets import (
     persist_project_ownership_metrics,
     persist_project_review_metrics,
     project_flow_metrics,
+    project_health,
+    project_health_is_sound,
     project_ownership_metrics,
     project_review_metrics,
+    project_risk_flags,
+    projects_publication_is_sound,
+    publish_projects,
 )
 from .checks import (
     capture_is_non_empty,
@@ -85,6 +90,9 @@ defs = Definitions(
         persist_project_review_metrics,
         project_ownership_metrics,
         persist_project_ownership_metrics,
+        project_risk_flags,
+        project_health,
+        publish_projects,
     ],
     asset_checks=[
         capture_is_non_empty,
@@ -94,6 +102,8 @@ defs = Definitions(
         records_parse_completely,
         git_identity_mappings_need_review,
         pr_reviewers_resolve_or_need_review,
+        project_health_is_sound,
+        projects_publication_is_sound,
     ],
     resources=build_resources(),
 )
